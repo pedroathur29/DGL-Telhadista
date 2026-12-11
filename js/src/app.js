@@ -67,6 +67,22 @@ if (want3D && !window.DGLScene) {
   document.head.appendChild(pre);
 }
 // resolve quando o primeiro quadro do 3D foi desenhado, ou quando o site decide usar as imagens (sem WebGL/placa)
+/* Porcentagem da tela de carregamento. Cada etapa real (arquivo do 3D baixado, texturas prontas, cena montada, shaders
+   prontos, primeiro quadro) empurra o destino para frente. O número sobe suave até o destino e devagar entre uma etapa
+   e outra (para não parecer parado), nunca passa de 97% antes do fim e nunca volta. */
+const loadBar = document.querySelector('[data-load-bar]'), loadPct = document.querySelector('[data-load-pct]');
+let progTarget = 6, progShown = 5, progDone = false;
+const prog = (v) => { progTarget = Math.max(progTarget, Math.min(v, 100)); };
+const progTick = () => {
+  if (!loadBar) return;
+  const ceil = progDone ? 100 : Math.min(97, progTarget + 6);
+  progShown = progDone ? Math.min(100, progShown + 6) : Math.max(progShown, Math.min(ceil, progShown + Math.max(0.12, (progTarget - progShown) * 0.07)));
+  const n = Math.round(progShown);
+  loadBar.style.transform = 'scaleX(' + Math.max(0.04, progShown / 100).toFixed(3) + ')';
+  if (loadPct) loadPct.textContent = n + '%';
+  if (progShown < 100) requestAnimationFrame(progTick);
+};
+requestAnimationFrame(progTick);
 let sceneShownResolve;
 const sceneShown = new Promise((r) => { sceneShownResolve = r; });
 let startScene;
@@ -80,10 +96,11 @@ const sceneReady = sceneGo.then(() => new Promise((resolve) => {
   s.src = sceneSrc;
   s.async = true;
   s.onload = () => {
+    prog(45);
     const sc = window.DGLScene;
     if (!sc) return resolve(null);
     // espera as texturas (no máximo 6 s; se demorarem, segue e elas aparecem quando chegarem)
-    Promise.race([sc.preload(lowTex ? sc.LOW : sc.BAKED), new Promise((ok) => setTimeout(ok, 6000))]).then(() => resolve(sc));
+    Promise.race([sc.preload(lowTex ? sc.LOW : sc.BAKED), new Promise((ok) => setTimeout(ok, 6000))]).then(() => { prog(65); resolve(sc); });
   };
   s.onerror = () => resolve(null);
   document.head.appendChild(s);
@@ -134,6 +151,7 @@ function initRoof(scene) {
     });
     liteFx(roof.getLevel());
     roof.state.build = 0;
+    prog(80);
   } catch (err) {
     roof = null;
   }
@@ -149,7 +167,7 @@ function initRoof(scene) {
   roof.setShot('hero');
   // a cena só começa a ser desenhada depois que os shaders estão prontos; até lá fica a imagem de reserva
   roof.warm().then(() => {
-    roofWarm = true;
+    roofWarm = true; prog(93);
     if (introDone && !buildIntro && roof.state.build < 1) buildIntro = gsap.to(roof.state, { build: 1, duration: 3.2, ease: 'power2.out' });
   });
 
@@ -238,12 +256,12 @@ function runLoader() {
   if (reduce || !loader) { if (loader) loader.remove(); unlock(); if (roof) roof.state.build = 1; if (!loader && !reduce) intro(); return; }
   splitHero();
   gsap.set('[data-hero-fade], .header', { autoAlpha: 1 });
-  const tiles = $$('.loader__tiles img, .loader__tiles svg');
-  // a logo entra; a cortina só sobe quando o 3D já está desenhado (no máximo 6 s; depois disso, segue com a imagem)
-  gsap.to(tiles, { y: 0, scale: 1, opacity: 1, duration: 0.4, ease: 'power3.out' });
+  // a logo e a barra entram por CSS; a cortina só sobe quando o 3D já está desenhado (no máximo 6 s; depois disso, segue com a imagem)
   const minShow = new Promise((r) => setTimeout(r, 650));
-  const maxWait = new Promise((r) => setTimeout(r, 6000));
+  // no celular, a espera máxima é menor: o texto e o botão do WhatsApp aparecem logo e o 3D entra por cima quando ficar pronto
+  const maxWait = new Promise((r) => setTimeout(r, isMobile ? 2500 : 6000));
   Promise.all([minShow, Promise.race([sceneShown, maxWait])]).then(() => {
+    progDone = true; prog(100);
     gsap.timeline()
       .to(loader, { yPercent: -100, duration: 0.65, ease: 'expo.inOut' }, 0)
       .add(intro, 0.2)

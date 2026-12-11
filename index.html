@@ -51,7 +51,7 @@
   <link rel="icon" href="/assets/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preload" as="image" href="assets/img/casa-1600.webp" imagesrcset="assets/img/casa-800.webp 800w, assets/img/casa-1600.webp 1600w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=202611162141">
+  <link rel="stylesheet" href="css/style.css?v=202612112000">
   <script>
     /* Só com JavaScript a página entra no modo animado e trava a rolagem durante a abertura.
        Se o js/app.js não carregar ou não rodar em 8 s, a página volta para a versão estática e navegável. */
@@ -81,6 +81,8 @@
     <div class="loader__tiles">
       <img class="loader__logo" src="assets/logo.svg?v=202611162141" width="964" height="348" alt="">
     </div>
+    <div class="loader__bar"><span data-load-bar></span></div>
+    <p class="loader__msg">Montando o telhado… <b data-load-pct>5%</b></p>
   </div>
 
   <div class="progress" aria-hidden="true"><span data-progress></span></div>
@@ -495,6 +497,6 @@
   </aside>
 
   <button class="motion-toggle" type="button" data-motion-toggle hidden></button>
-  <script src="js/app.js?v=202612111700" defer></script>
+  <script src="js/app.js?v=202612112000" defer></script>
 </body>
 </html>

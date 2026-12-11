@@ -92,7 +92,17 @@ body::after {
 /* ---------- 3. carregamento ---------- */
 .loader { position: fixed; inset: 0; z-index: 950; background: #fff; display: grid; place-content: center; gap: 22px; justify-items: center; }
 .loader__tiles { display: flex; gap: 6px; font-size: 34px; color: var(--telha-vivo); }
-.loader__tiles img, .loader__tiles svg { transform: translateY(30px) scale(0.94); opacity: 0; }
+/* A entrada e a barra são só CSS (transform e opacidade rodam fora da thread principal): continuam fluindo mesmo
+   enquanto o JavaScript monta a cena 3D, que é quando a página mais engasga. */
+.loader__tiles img, .loader__tiles svg { animation: loader-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes loader-in { from { transform: translateY(24px) scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+.loader__bar { width: min(180px, 46vw); height: 3px; border-radius: 3px; background: rgba(15, 26, 44, 0.1); overflow: hidden; opacity: 0; animation: loader-fade 0.4s 0.5s ease forwards; }
+/* o preenchimento anda por transição de transform: depois que o JavaScript define o destino, ele continua deslizando mesmo com a página ocupada */
+.loader__bar span { display: block; width: 100%; height: 100%; border-radius: 3px; background: var(--telha-vivo); transform: scaleX(0.04); transform-origin: left; transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.loader__msg { margin: -8px 0 0; font-size: 14px; color: var(--ink-soft); opacity: 0; animation: loader-fade 0.4s 0.5s ease forwards; }
+@keyframes loader-fade { to { opacity: 1; } }
+.loader__msg b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; display: inline-block; min-width: 3ch; text-align: left; }
+@media (prefers-reduced-motion: reduce) { .loader__bar span { transition: none; } }
 .loader__logo { width: min(320px, 70vw); height: auto; display: block; }
 html:not(.js) .loader { display: none; }
 
