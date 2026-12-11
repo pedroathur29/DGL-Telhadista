@@ -716,7 +716,20 @@ export function createRoofScene(canvas, options = {}) {
   setLevel(opt.level !== undefined ? opt.level : (high ? 0 : 2));
   const degrade = (n) => setLevel(n);
   // prepara os shaders antes do primeiro quadro sem travar a página (o navegador compila em paralelo quando consegue)
-  const warm = () => Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise((ok) => setTimeout(ok, 10000))]);
+  // Com pós-processamento, o primeiro quadro é desenhado dentro do alvo do compositor (outro espaço de cor e sem
+  // tone mapping de tela), o que dá outras variantes de shader. Compilar só para a tela deixava essas variantes para
+  // o primeiro quadro, que compilava tudo de uma vez e travava a página por ~2 s. Por isso compila para os dois alvos.
+  const warm = () => {
+    const prev = renderer.getRenderTarget();
+    const jobs = [];
+    if (composer) {
+      renderer.setRenderTarget(composer.readBuffer);
+      jobs.push(renderer.compileAsync(scene, camera).catch(() => {}));
+      renderer.setRenderTarget(prev);
+    }
+    jobs.push(renderer.compileAsync(scene, camera).catch(() => {}));
+    return Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 10000))]);
+  };
   const getLevel = () => level;
 
   return { THREE, renderer, scene, camera, state, camState, shots, setShot, resize, render, degrade, setLevel, getLevel, warm, houses, main };
